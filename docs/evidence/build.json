@@ -1,0 +1,45 @@
+{
+  "version": "0.1.0",
+  "implementation_commit": "b2f7f5c98f23e8125610cb1661c477c3ac803b0c",
+  "test_commit": "e1b53d2e24fee87288e433dcc082c849bf11ce49",
+  "windows": {
+    "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)",
+    "git": "git version 2.54.0.windows.1",
+    "unit": 6,
+    "integration": 14,
+    "reconstruction": 10,
+    "generated_cases": 310,
+    "fmt": "pass",
+    "clippy": "pass",
+    "release_build": "pass",
+    "local_install": "pass",
+    "extracted_package_dispatch": "pass"
+  },
+  "linux_musl": {
+    "check": "pass",
+    "cross_link": "pass",
+    "native_runtime": "not run (WSL access denied)"
+  },
+  "macos": "not run",
+  "public_release": "hold",
+  "artifacts": [
+    {
+      "path": "target/release/git-unformat.exe",
+      "bytes": 1773568,
+      "sha256": "9ac4fcf3241997ffb021dec8df15f3fb83de89a69fe766ffe6b8bd133dd24d1d"
+    },
+    {
+      "path": "target/dist/git-unformat-0.1.0-x86_64-pc-windows-msvc.zip",
+      "bytes": 785378,
+      "sha256": "bce26d29b710fc7a6575d03993ed341e95de7ce2725b82fa2477af507d50c838"
+    },
+    {
+      "path": "target/x86_64-unknown-linux-musl/release/git-unformat",
+      "bytes": 2097352,
+      "sha256": "d9f134b2fe1d5f179f710e7f3fb10ea7ef3d7e9d3685864a0c9448f51a20b5ca"
+    }
+  ],
+  "remote_implementation_commit": "6de5c209aca609cabd2aa6ba708b2e1bdaac5b9d",
+  "remote_test_commit": "dcb01a007d35962e9ef3b39728f8b465018b13bb",
+  "test_tree": "7b17700eda2e0695f2c0b1140b9987857f00b9d9"
+}
