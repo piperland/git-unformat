@@ -1,0 +1,67 @@
+{
+  "run": "RUN002",
+  "version": "0.1.0",
+  "local_engine_commit": "7fa28f1a097a49f5cf178b77e017194a6df5cd2a",
+  "remote_engine_commit": "df08c4b997fb7f5182f4eb7a4ca5609a0be44a77",
+  "engine_tree": "46f67cb858efb6292bdb82d37b527dfc6d769b28",
+  "local_qualification_script_commit": "db177caf633ab99a174f2f2df68ceb52dce17eb4",
+  "remote_qualification_script_commit": "4ed8ef4deae79b160ae96679da8cebec70aa4e1f",
+  "qualification_script_tree": "2b2f40727ba35da834a49e2bc88ec7ddca3ccd47",
+  "windows": {
+    "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)",
+    "git": "git version 2.54.0.windows.1",
+    "unit": 6,
+    "integration": 14,
+    "reconstruction": 15,
+    "generated_cases": 310,
+    "fmt": "pass",
+    "clippy": "pass",
+    "release_build": "pass",
+    "local_install": "pass",
+    "extracted_package_dispatch": "pass"
+  },
+  "corpus": {
+    "javascript": {
+      "total": 90,
+      "applied": 90,
+      "independent_pass": 90,
+      "lines_after": 2595,
+      "exact_layout": 75,
+      "undo_exact": 90,
+      "lines_before": 20784
+    },
+    "typescript_tsx": {
+      "total": 36,
+      "applied": 36,
+      "independent_pass": 36,
+      "lines_after": 78,
+      "exact_layout": 25,
+      "undo_exact": 36,
+      "lines_before": 160
+    }
+  },
+  "linux_musl": {
+    "check": "pass",
+    "cross_link": "pass",
+    "native_runtime": "not run; WSL unavailable in RUN001"
+  },
+  "macos": "not run",
+  "artifacts": [
+    {
+      "path": "target/release/git-unformat.exe",
+      "bytes": 1784832,
+      "sha256": "8a07bd323c8423ce0268bc759a978411820f92bd54ed696cba6a493a70d03405"
+    },
+    {
+      "path": "target/dist/git-unformat-0.1.0-x86_64-pc-windows-msvc.zip",
+      "bytes": 791263,
+      "sha256": "8b3ce00eb52c4bc74adb2991fb070cf240afb9d8624e757a08c3e4b7f6625dc8"
+    },
+    {
+      "path": "target/x86_64-unknown-linux-musl/release/git-unformat",
+      "bytes": 2108872,
+      "sha256": "856f24359457854a270570ae359ccb9d05ba80fabb9d117f8b40f0d82ea5babc"
+    }
+  ],
+  "public_release": "hold"
+}

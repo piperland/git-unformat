@@ -36,6 +36,8 @@ When an editor, formatter or coding assistant floods a small change with thousan
 
 Example from a controlled edit on PostCSS 8.5.3's `lib/lazy-result.js`: a 511-line diff became a two-line diff, preserving the intended operator exactly.
 
+In the current Windows qualification, 90 controlled JavaScript mixed-format changes shrank from 20,784 to 2,595 aggregate changed lines (87.5%); 75 recovered the intended layout exactly. All independently checked AST/comment comparisons and byte-exact undo checks passed. See the [full qualification](docs/qualification.md) for TypeScript/TSX results and limitations.
+
 | Command | Effect |
 |---|---|
 | `git unformat` | Show a read-only summary |
