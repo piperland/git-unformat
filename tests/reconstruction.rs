@@ -89,3 +89,19 @@ fn deterministic_operator_matrix() {
         }
     }
 }
+
+#[test]
+fn generated_mixed_formatting_matrix() {
+    let ops = [("<", "<="), (">", ">="), ("===", "!=="), ("&&", "||")];
+    for seed in 0..256 {
+        let (from, to) = ops[seed % ops.len()];
+        let label = format!("value_{seed}");
+        let base =
+            format!("function check(x,y) {{\n  const {label}='label';\n  return x {from} y;\n}}\n");
+        let mixed = format!(
+            "function check( x, y ) {{\n    const {label} = \"label\";\n    return x {to} y\n}}\n\n"
+        );
+        let expected = base.replace(from, to);
+        check("generated.js", &base, &mixed, &expected);
+    }
+}

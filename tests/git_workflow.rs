@@ -242,3 +242,84 @@ fn direct_cli_help_and_git_dispatch() {
     );
     assert!(String::from_utf8_lossy(&out.stdout).contains("0.1.0"));
 }
+
+#[test]
+fn linked_worktree_has_independent_recovery() {
+    let f = Fixture::new();
+    f.write("a.js", BASE);
+    f.commit();
+    let worktree = f.root.join("linked");
+    git(
+        &f.root,
+        &[
+            "worktree",
+            "add",
+            "--detach",
+            worktree.to_str().unwrap(),
+            "HEAD",
+        ],
+    );
+    fs::write(worktree.join("a.js"), MIXED).unwrap();
+    let r = Repo::open(&worktree).unwrap();
+    let plan = r.plan(&[]).unwrap();
+    assert_eq!(r.apply(&plan).unwrap(), 1);
+    assert_eq!(fs::read_to_string(worktree.join("a.js")).unwrap(), CLEAN);
+    assert_eq!(f.read("a.js"), BASE);
+    assert!(!f.root.join(".git/git-unformat").exists());
+    assert_eq!(r.undo().unwrap(), 1);
+    assert_eq!(fs::read_to_string(worktree.join("a.js")).unwrap(), MIXED);
+}
+#[test]
+fn concurrent_unformat_lock_is_respected() {
+    let f = Fixture::new();
+    f.write("a.js", BASE);
+    f.commit();
+    f.write("a.js", MIXED);
+    let r = f.repo();
+    let plan = r.plan(&[]).unwrap();
+    let journal = f.root.join(".git/git-unformat");
+    fs::create_dir_all(&journal).unwrap();
+    let lock = fs::File::options()
+        .read(true)
+        .write(true)
+        .create_new(true)
+        .open(journal.join("lock"))
+        .unwrap();
+    lock.try_lock().unwrap();
+    assert!(r.apply(&plan).is_err());
+    assert_eq!(f.read("a.js"), MIXED);
+    drop(lock);
+    assert_eq!(r.apply(&plan).unwrap(), 1);
+}
+#[test]
+fn literal_dash_and_glob_filenames() {
+    let f = Fixture::new();
+    f.write("-a[1].js", BASE);
+    f.write("-a1.js", BASE);
+    f.commit();
+    f.write("-a[1].js", MIXED);
+    f.write("-a1.js", MIXED);
+    let out = f.cli(&["--apply", "--", "-a[1].js"]);
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(f.read("-a[1].js"), CLEAN);
+    assert_eq!(f.read("-a1.js"), MIXED);
+}
+#[test]
+fn deleted_file_is_never_recreated() {
+    let f = Fixture::new();
+    f.write("a.js", BASE);
+    f.write("b.js", BASE);
+    f.commit();
+    fs::remove_file(f.root.join("a.js")).unwrap();
+    f.write("b.js", MIXED);
+    let r = f.repo();
+    let plan = r.plan(&[]).unwrap();
+    assert_eq!(plan.skipped.len(), 1);
+    assert_eq!(r.apply(&plan).unwrap(), 1);
+    assert!(!f.root.join("a.js").exists());
+    assert_eq!(f.read("b.js"), CLEAN);
+}
