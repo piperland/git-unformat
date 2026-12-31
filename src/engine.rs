@@ -4,7 +4,7 @@ use imara_diff::{Algorithm, diff, intern::InternedInput};
 use oxc_allocator::Allocator;
 use oxc_parser::{ParseOptions, Parser, config::TokensParserConfig};
 use oxc_span::{ContentEq, SourceType};
-use std::{ops::Range, path::Path};
+use std::{borrow::Cow, collections::HashSet, ops::Range, path::Path};
 
 const MAX_BYTES: usize = 2 * 1024 * 1024;
 const MAX_TOKENS: usize = 250_000;
@@ -26,7 +26,7 @@ struct Token<'a> {
 #[derive(Clone, Copy)]
 struct Policy {
     punctuation: bool,
-    quotes: bool,
+    literals: bool,
 }
 
 fn tokens<'a>(source: &'a str, result: &oxc_parser::ParserReturn<'a>) -> Option<Vec<Token<'a>>> {
@@ -97,23 +97,53 @@ fn projected<'a>(tokens: &[Token<'a>], policy: Policy) -> Vec<(usize, &'a str)> 
                 return None;
             }
             let raw = t.raw;
-            // A simple string whose contents have no escapes or quote characters.
-            // Prefix classification is encoded in the tuple below, avoiding
-            // collisions between identifiers and string contents.
+            // Classification in key() separates literals from other tokens.
             Some((i, raw))
         })
         .collect()
 }
 
-fn key(raw: &str, policy: Policy) -> (bool, &str) {
+fn key(raw: &str, policy: Policy) -> (u8, Cow<'_, str>) {
     let b = raw.as_bytes();
-    if policy.quotes && b.len() >= 2 && matches!(b[0], b'\'' | b'"') && b[0] == b[b.len() - 1] {
+    if policy.literals && b.len() >= 2 && matches!(b[0], b'\'' | b'"') && b[0] == b[b.len() - 1] {
         let inner = &raw[1..raw.len() - 1];
-        if !inner.contains(['\\', '\r', '\n']) {
-            return (true, inner);
+        if !inner.contains(['\r', '\n', '\u{2028}', '\u{2029}']) {
+            if !inner.contains('\\') {
+                return (1, Cow::Borrowed(inner));
+            }
+            // Normalize quote escaping only; keep all other escape spelling.
+            let mut normalized = String::with_capacity(inner.len());
+            let mut chars = inner.chars();
+            while let Some(ch) = chars.next() {
+                if ch == '\\' {
+                    if let Some(next) = chars.next() {
+                        if !matches!(next, '\'' | '"') {
+                            normalized.push(ch);
+                        }
+                        normalized.push(next);
+                    } else {
+                        normalized.push(ch);
+                    }
+                } else {
+                    normalized.push(ch);
+                }
+            }
+            return (1, Cow::Owned(normalized));
         }
     }
-    (false, raw)
+    if policy.literals
+        && b.len() >= 3
+        && b[0] == b'0'
+        && matches!(b[1], b'x' | b'X')
+        && raw[2..]
+            .strip_suffix('n')
+            .unwrap_or(&raw[2..])
+            .bytes()
+            .all(|ch| ch.is_ascii_hexdigit() || ch == b'_')
+    {
+        return (2, Cow::Owned(raw.to_ascii_lowercase()));
+    }
+    (0, Cow::Borrowed(raw))
 }
 
 fn reconstruct(
@@ -126,7 +156,7 @@ fn reconstruct(
 ) -> Option<String> {
     let old = projected(a, policy);
     let new = projected(b, policy);
-    let mut input: InternedInput<(bool, &str)> = InternedInput::default();
+    let mut input: InternedInput<(u8, Cow<'_, str>)> = InternedInput::default();
     input.update_before(old.iter().map(|(_, raw)| key(raw, policy)));
     input.update_after(new.iter().map(|(_, raw)| key(raw, policy)));
     let mut hunks = Vec::new();
@@ -219,9 +249,15 @@ fn reconstruct(
     Some(result)
 }
 
-fn comment_context(source: &str, all: &[Token], policy: Policy) -> Vec<(usize, usize)> {
-    // Protect line-sensitive comments and directives by requiring equal
-    // newline adjacency to significant neighbouring tokens.
+fn comment_context(
+    source: &str,
+    all: &[Token],
+    policy: Policy,
+    original_comments: &HashSet<&str>,
+) -> Vec<(usize, usize)> {
+    // Raw comment bytes and significant-token order are independently checked.
+    // Ordinary comments retain inline versus own-line attachment. Directive-like
+    // comments additionally retain direct adjacency versus an intervening blank line.
     let significant = projected(all, policy);
     significant
         .iter()
@@ -239,15 +275,52 @@ fn comment_context(source: &str, all: &[Token], policy: Policy) -> Vec<(usize, u
                 .get(i + 1)
                 .map(|p| all[p.0].span.start)
                 .unwrap_or(source.len());
+            let lower = t.raw.to_ascii_lowercase();
+            let directive = lower.contains(['@', '#'])
+                || [
+                    "eslint",
+                    "prettier",
+                    "istanbul",
+                    "coverage",
+                    "c8 ",
+                    "biome",
+                    "deno",
+                    "flow",
+                    "webpack",
+                    "rollup",
+                    "vite",
+                    "swc",
+                    "sourceurl",
+                    "sourcemappingurl",
+                    "ignore",
+                    "disable",
+                    "enable",
+                    "lint",
+                    "noinspection",
+                    "region",
+                    "directive",
+                ]
+                .iter()
+                .any(|marker| lower.contains(marker));
+            let limit = if directive { 2 } else { 1 };
+            let adjacency = |s: &str| {
+                s.chars()
+                    .filter(|&ch| matches!(ch, '\n' | '\r' | '\u{2028}' | '\u{2029}'))
+                    .count()
+                    .min(limit)
+            };
+            // A formatter may wrap an existing ordinary end-of-line comment.
+            // Keep its following-line attachment, exact text and token order;
+            // do not relax the preceding attachment of new or changed comments.
+            let wrapped =
+                !directive && t.raw.starts_with("//") && original_comments.contains(t.raw);
             Some((
-                source[prev..t.span.start]
-                    .chars()
-                    .filter(|&ch| ch == '\n' || ch == '\r')
-                    .count(),
-                source[t.span.end..next]
-                    .chars()
-                    .filter(|&ch| ch == '\n' || ch == '\r')
-                    .count(),
+                if wrapped {
+                    0
+                } else {
+                    adjacency(&source[prev..t.span.start])
+                },
+                adjacency(&source[t.span.end..next]),
             ))
         })
         .collect()
@@ -299,21 +372,22 @@ pub fn clean(path: &Path, base: &str, working: &str) -> Outcome {
     let Some(b) = tokens(working, &new) else {
         return Outcome::Skipped("incomplete modified token stream");
     };
+    let original_comments: HashSet<_> = a.iter().filter(|t| t.comment).map(|t| t.raw).collect();
     let mut best: Option<((usize, usize), String)> = None;
     let mut verified_any = false;
     let initial_cost = cost(base, working);
     for policy in [
         Policy {
             punctuation: true,
-            quotes: true,
+            literals: true,
         },
         Policy {
             punctuation: false,
-            quotes: true,
+            literals: true,
         },
         Policy {
             punctuation: false,
-            quotes: false,
+            literals: false,
         },
     ] {
         for mode in 0..4 {
@@ -338,19 +412,20 @@ pub fn clean(path: &Path, base: &str, working: &str) -> Outcome {
             let Some(c) = tokens(&candidate, &parsed) else {
                 continue;
             };
-            // Keep literals, comments, identifier escapes and template/regex
-            // spelling. Only explicitly eligible formatting tokens are ignored.
+            // Keep literal values, raw comments, identifier escapes and
+            // template/regex spelling. Only eligible formatting is normalized.
             let keys = |ts: &[Token<'_>]| {
                 projected(ts, policy)
                     .into_iter()
                     .map(|(_, raw)| {
                         let (q, s) = key(raw, policy);
-                        (q, s.to_owned())
+                        (q, s.into_owned())
                     })
                     .collect::<Vec<_>>()
             };
             if keys(&c) != keys(&b)
-                || comment_context(&candidate, &c, policy) != comment_context(working, &b, policy)
+                || comment_context(&candidate, &c, policy, &original_comments)
+                    != comment_context(working, &b, policy, &original_comments)
             {
                 continue;
             }
