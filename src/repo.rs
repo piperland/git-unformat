@@ -45,6 +45,18 @@ pub struct Repo {
     gitdir: PathBuf,
 }
 
+struct TransactionLock(fs::File);
+
+impl Drop for TransactionLock {
+    fn drop(&mut self) {
+        // On Unix a child created concurrently with this transaction can
+        // briefly inherit the open file description until it execs. Closing
+        // our descriptor alone would leave its flock held during that window.
+        // Release the lock explicitly, after all transaction work is finished.
+        let _ = self.0.unlock();
+    }
+}
+
 fn git_at(dir: &Path, args: &[&str]) -> Result<Vec<u8>> {
     let out = Command::new("git")
         .current_dir(dir)
@@ -350,7 +362,7 @@ impl Repo {
         ensure!(meta.is_dir() && ordinary(&meta), "unsafe journal directory");
         Ok(path)
     }
-    fn lock(&self) -> Result<(PathBuf, fs::File)> {
+    fn lock(&self) -> Result<(PathBuf, TransactionLock)> {
         let dir = self.journal_dir()?;
         let path = dir.join("lock");
         let lock = match fs::OpenOptions::new()
@@ -372,7 +384,7 @@ impl Repo {
         };
         lock.try_lock()
             .context("another Unformat transaction is in progress")?;
-        Ok((dir, lock))
+        Ok((dir, TransactionLock(lock)))
     }
     fn save(&self, path: &Path, journal: &Journal) -> Result<()> {
         temp_write(path, &serde_json::to_vec(journal)?, None)
@@ -519,5 +531,32 @@ impl Repo {
         history.state = "undone".into();
         self.save(&path, &history)?;
         Ok(restored)
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn transaction_unlocks_even_if_file_description_is_still_referenced() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("lock");
+        let file = fs::File::create(&path).unwrap();
+        file.try_lock().unwrap();
+        let inherited = file.try_clone().unwrap();
+        let guard = TransactionLock(file);
+        let contender = fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(&path)
+            .unwrap();
+        assert!(contender.try_lock().is_err());
+        // Model a concurrent fork holding a duplicate descriptor until exec.
+        // The next transaction must be able to lock without waiting for it.
+        drop(guard);
+        contender.try_lock().unwrap();
+        contender.unlock().unwrap();
+        drop(inherited);
     }
 }
