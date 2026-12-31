@@ -60,4 +60,4 @@ Recovery snapshots contain original and proposed source under the worktree Git d
 
 See [test results and reproduction](docs/qualification.md), [architecture](docs/architecture.md), and [distribution](docs/distribution.md).
 
-MIT. AI-assisted development under the maintainer's direction.
+MIT.
