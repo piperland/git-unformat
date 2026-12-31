@@ -132,7 +132,7 @@ fn run() -> Result<()> {
     }
     let plan = repo.plan(&opts.paths)?;
     let patch = opts.diff.then(|| repo.preview(&plan)).transpose()?;
-    if opts.apply {
+    if opts.apply && !plan.changes.is_empty() {
         repo.apply(&plan)?;
         render(&plan, "applied", patch.as_deref(), opts.json)?;
     } else {

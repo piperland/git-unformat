@@ -109,7 +109,7 @@ fn key(raw: &str, policy: Policy) -> (bool, &str) {
     let b = raw.as_bytes();
     if policy.quotes && b.len() >= 2 && matches!(b[0], b'\'' | b'"') && b[0] == b[b.len() - 1] {
         let inner = &raw[1..raw.len() - 1];
-        if !inner.contains(['\\', '\'', '"', '\r', '\n']) {
+        if !inner.contains(['\\', '\r', '\n']) {
             return (true, inner);
         }
     }
@@ -122,7 +122,7 @@ fn reconstruct(
     a: &[Token],
     b: &[Token],
     policy: Policy,
-    alternate: bool,
+    mode: u8,
 ) -> Option<String> {
     let old = projected(a, policy);
     let new = projected(b, policy);
@@ -130,16 +130,46 @@ fn reconstruct(
     input.update_before(old.iter().map(|(_, raw)| key(raw, policy)));
     input.update_after(new.iter().map(|(_, raw)| key(raw, policy)));
     let mut hunks = Vec::new();
-    diff(
-        Algorithm::Histogram,
-        &input,
-        |x: Range<u32>, y: Range<u32>| {
-            hunks.push((
-                x.start as usize..x.end as usize,
-                y.start as usize..y.end as usize,
-            ))
-        },
-    );
+    if mode == 2 {
+        if old.len() != new.len() {
+            return None;
+        }
+        for (i, (a, b)) in input.before.iter().zip(&input.after).enumerate() {
+            if a != b {
+                hunks.push((i..i + 1, i..i + 1));
+            }
+        }
+        if hunks.len() > 64 {
+            return None;
+        }
+    } else if mode == 3 {
+        let start = input
+            .before
+            .iter()
+            .zip(&input.after)
+            .take_while(|(a, b)| a == b)
+            .count();
+        let tail = input.before[start..]
+            .iter()
+            .rev()
+            .zip(input.after[start..].iter().rev())
+            .take_while(|(a, b)| a == b)
+            .count();
+        if start + tail < old.len() || start + tail < new.len() {
+            hunks.push((start..old.len() - tail, start..new.len() - tail));
+        }
+    } else {
+        diff(
+            Algorithm::Histogram,
+            &input,
+            |x: Range<u32>, y: Range<u32>| {
+                hunks.push((
+                    x.start as usize..x.end as usize,
+                    y.start as usize..y.end as usize,
+                ))
+            },
+        );
+    }
     let mut edits: Vec<(Range<usize>, String)> = Vec::new();
     for (x, y) in hunks {
         let a_token = |i: usize| &a[old[i].0];
@@ -157,7 +187,7 @@ fn reconstruct(
             let end = b_token(y.end - 1).span.end;
             // Include new punctuation from the target gap when inserting code.
             // Verification will reject any spurious/missing punctuation.
-            if x.start < old.len() && !alternate {
+            if x.start < old.len() && mode != 1 {
                 let point = a_token(x.start).span.start;
                 let next = if y.end < new.len() {
                     b_token(y.end).span.start
@@ -270,6 +300,7 @@ pub fn clean(path: &Path, base: &str, working: &str) -> Outcome {
         return Outcome::Skipped("incomplete modified token stream");
     };
     let mut best: Option<((usize, usize), String)> = None;
+    let mut verified_any = false;
     let initial_cost = cost(base, working);
     for policy in [
         Policy {
@@ -285,11 +316,12 @@ pub fn clean(path: &Path, base: &str, working: &str) -> Outcome {
             quotes: false,
         },
     ] {
-        for alternate in [false, true] {
-            let Some(candidate) = reconstruct(base, working, &a, &b, policy, alternate) else {
+        for mode in 0..4 {
+            let Some(candidate) = reconstruct(base, working, &a, &b, policy, mode) else {
                 continue;
             };
             if candidate == working {
+                verified_any = true;
                 continue;
             }
             let arena = Allocator::default();
@@ -322,6 +354,7 @@ pub fn clean(path: &Path, base: &str, working: &str) -> Outcome {
             {
                 continue;
             }
+            verified_any = true;
             let cost = cost(base, &candidate);
             if cost < initial_cost && best.as_ref().is_none_or(|(previous, _)| cost < *previous) {
                 best = Some((cost, candidate));
@@ -330,8 +363,10 @@ pub fn clean(path: &Path, base: &str, working: &str) -> Outcome {
     }
     if let Some((_, candidate)) = best {
         Outcome::Cleaned(candidate)
-    } else {
+    } else if verified_any {
         Outcome::Unchanged
+    } else {
+        Outcome::Skipped("no reconstruction passed verification")
     }
 }
 

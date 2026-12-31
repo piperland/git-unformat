@@ -348,15 +348,23 @@ impl Repo {
     fn lock(&self) -> Result<(PathBuf, fs::File)> {
         let dir = self.journal_dir()?;
         let path = dir.join("lock");
-        if path.exists() {
-            ensure!(ordinary(&fs::symlink_metadata(&path)?), "unsafe lock path");
-        }
-        let lock = fs::OpenOptions::new()
+        let lock = match fs::OpenOptions::new()
             .read(true)
             .write(true)
-            .create(true)
-            .truncate(false)
-            .open(path)?;
+            .create_new(true)
+            .open(&path)
+        {
+            Ok(file) => file,
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+                let metadata = fs::symlink_metadata(&path)?;
+                ensure!(
+                    ordinary(&metadata) && metadata.is_file(),
+                    "unsafe lock path"
+                );
+                fs::OpenOptions::new().read(true).write(true).open(&path)?
+            }
+            Err(error) => return Err(error.into()),
+        };
         lock.try_lock()
             .context("another Unformat transaction is in progress")?;
         Ok((dir, lock))

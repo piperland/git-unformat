@@ -65,13 +65,13 @@ try {
   const start=performance.now();
   const result=JSON.parse(execFileSync(binary,["--apply","--json"],{cwd:dir,maxBuffer:16*1024*1024,encoding:"utf8",windowsHide:true}));
   const elapsed_ms=Math.round(performance.now()-start);
-  const verified=new Set(result.files.map(row=>row.path));
+  const verified=new Map(result.files.map(row=>[row.path,row])); const skipped=new Map(result.skipped.map(row=>[row.path,row.reason]));
   const rows=[];
   for(const f of fixtures){
     const actual=fs.readFileSync(f.p,"utf8");
     let same=false;
     try{const a=parse(actual),b=parse(f.mixed);same=signature(a.ast)===signature(b.ast)&&signature(a.comments)===signature(b.comments);}catch{}
-    rows.push({name:f.name,kind:f.kind,applied:verified.has(f.name),exact:actual===f.target,same_ast_and_comments:same,untouched:actual===f.mixed});
+    rows.push({name:f.name,kind:f.kind,applied:verified.has(f.name),exact:actual===f.target,same_ast_and_comments:same,untouched:actual===f.mixed,skip_reason:skipped.get(f.name),lines_before:verified.get(f.name)?.lines_before,lines_after:verified.get(f.name)?.lines_after});
   }
   const restored=JSON.parse(execFileSync(binary,["--undo","--json"],{cwd:dir,maxBuffer:16*1024*1024,encoding:"utf8",windowsHide:true}));
   const undo_exact=fixtures.every(f=>fs.readFileSync(f.p,"utf8")===f.mixed);
