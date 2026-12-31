@@ -16,6 +16,6 @@ The journal is per Git worktree and states are pending, applied and undone. Ther
 
 The verifier is intentionally conservative; it is not a language semantics proof. Some valid formatting changes alter observable source strings, comment-sensitive tooling, or source locations. Custom comment directives cannot all be recognized, and intent cannot be inferred from whitespace alone. Users must review prospective changes and run project tests. Content equivalence for all formatters/languages is not claimed. Source snapshots live in Git metadata and may be sensitive.
 
-## Release direction
+## Platform support
 
-Windows is the first qualified local host. Linux and macOS native runtime qualification, expanded real-change corpus, response to filesystem faults, package-manager verification, and independent acceptance are required for public release.
+The executable uses standard filesystem and Git operations on Windows, Linux and macOS. The test-and-package workflow exercises native runtimes and packaged CLI behavior. See [qualification](qualification.md) for platforms actually exercised and [distribution](distribution.md) for archive construction.

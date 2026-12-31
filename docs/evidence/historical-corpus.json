@@ -1,0 +1,242 @@
+{
+  "node": "v24.14.1",
+  "acorn": "8.14.0",
+  "typescript": "5.8.2",
+  "prettier": "3.8.1",
+  "elapsed_ms": 4193,
+  "summary": {
+    "eligible": 18,
+    "excluded": 0,
+    "applied": 17,
+    "exact": 4,
+    "independent_pass": 17,
+    "untouched": 1
+  },
+  "result": {
+    "lines_before": 8776,
+    "lines_after": 325
+  },
+  "undo_exact": true,
+  "restored": {
+    "restored": 17,
+    "status": "undone"
+  },
+  "excluded": [],
+  "rows": [
+    {
+      "name": "semis/postcss/postcss/8d69ac0d6182/lib/container.js",
+      "repo": "postcss/postcss",
+      "commit": "8d69ac0d6182ed676c897334dc77facbc8f1a840",
+      "path": "lib/container.js",
+      "applied": true,
+      "exact": false,
+      "independent_pass": true,
+      "untouched": false,
+      "lines_before": 549,
+      "lines_after": 4
+    },
+    {
+      "name": "nosemis/postcss/postcss/8d69ac0d6182/lib/container.js",
+      "repo": "postcss/postcss",
+      "commit": "8d69ac0d6182ed676c897334dc77facbc8f1a840",
+      "path": "lib/container.js",
+      "applied": true,
+      "exact": false,
+      "independent_pass": true,
+      "untouched": false,
+      "lines_before": 843,
+      "lines_after": 5
+    },
+    {
+      "name": "semis/postcss/postcss/b6c8ec308e31/lib/input.js",
+      "repo": "postcss/postcss",
+      "commit": "b6c8ec308e3122ef6c90f905ddd929faf6233e87",
+      "path": "lib/input.js",
+      "applied": true,
+      "exact": false,
+      "independent_pass": true,
+      "untouched": false,
+      "lines_before": 267,
+      "lines_after": 6
+    },
+    {
+      "name": "nosemis/postcss/postcss/b6c8ec308e31/lib/input.js",
+      "repo": "postcss/postcss",
+      "commit": "b6c8ec308e3122ef6c90f905ddd929faf6233e87",
+      "path": "lib/input.js",
+      "applied": true,
+      "exact": false,
+      "independent_pass": true,
+      "untouched": false,
+      "lines_before": 466,
+      "lines_after": 6
+    },
+    {
+      "name": "semis/postcss/postcss/b6c8ec308e31/lib/map-generator.js",
+      "repo": "postcss/postcss",
+      "commit": "b6c8ec308e3122ef6c90f905ddd929faf6233e87",
+      "path": "lib/map-generator.js",
+      "applied": true,
+      "exact": false,
+      "independent_pass": true,
+      "untouched": false,
+      "lines_before": 428,
+      "lines_after": 124
+    },
+    {
+      "name": "nosemis/postcss/postcss/b6c8ec308e31/lib/map-generator.js",
+      "repo": "postcss/postcss",
+      "commit": "b6c8ec308e3122ef6c90f905ddd929faf6233e87",
+      "path": "lib/map-generator.js",
+      "applied": true,
+      "exact": false,
+      "independent_pass": true,
+      "untouched": false,
+      "lines_before": 776,
+      "lines_after": 25
+    },
+    {
+      "name": "semis/postcss/postcss/6f9dab84c0c7/lib/map-generator.js",
+      "repo": "postcss/postcss",
+      "commit": "6f9dab84c0c72b0298924138545fa597095c243b",
+      "path": "lib/map-generator.js",
+      "applied": true,
+      "exact": true,
+      "independent_pass": true,
+      "untouched": false,
+      "lines_before": 412,
+      "lines_after": 2
+    },
+    {
+      "name": "nosemis/postcss/postcss/6f9dab84c0c7/lib/map-generator.js",
+      "repo": "postcss/postcss",
+      "commit": "6f9dab84c0c72b0298924138545fa597095c243b",
+      "path": "lib/map-generator.js",
+      "applied": true,
+      "exact": true,
+      "independent_pass": true,
+      "untouched": false,
+      "lines_before": 767,
+      "lines_after": 2
+    },
+    {
+      "name": "semis/postcss/postcss/07650a73c234/lib/lazy-result.js",
+      "repo": "postcss/postcss",
+      "commit": "07650a73c2344daad9b58a2be0fe6cb9e41bf7e8",
+      "path": "lib/lazy-result.js",
+      "applied": true,
+      "exact": true,
+      "independent_pass": true,
+      "untouched": false,
+      "lines_before": 583,
+      "lines_after": 4
+    },
+    {
+      "name": "nosemis/postcss/postcss/07650a73c234/lib/lazy-result.js",
+      "repo": "postcss/postcss",
+      "commit": "07650a73c2344daad9b58a2be0fe6cb9e41bf7e8",
+      "path": "lib/lazy-result.js",
+      "applied": true,
+      "exact": true,
+      "independent_pass": true,
+      "untouched": false,
+      "lines_before": 1055,
+      "lines_after": 4
+    },
+    {
+      "name": "semis/postcss/postcss/8d69ac0d6182/test/at-rule.test.ts",
+      "repo": "postcss/postcss",
+      "commit": "8d69ac0d6182ed676c897334dc77facbc8f1a840",
+      "path": "test/at-rule.test.ts",
+      "applied": true,
+      "exact": false,
+      "independent_pass": true,
+      "untouched": false,
+      "lines_before": 137,
+      "lines_after": 30
+    },
+    {
+      "name": "nosemis/postcss/postcss/8d69ac0d6182/test/at-rule.test.ts",
+      "repo": "postcss/postcss",
+      "commit": "8d69ac0d6182ed676c897334dc77facbc8f1a840",
+      "path": "test/at-rule.test.ts",
+      "applied": true,
+      "exact": false,
+      "independent_pass": true,
+      "untouched": false,
+      "lines_before": 103,
+      "lines_after": 30
+    },
+    {
+      "name": "semis/postcss/postcss/07650a73c234/test/processor.test.ts",
+      "repo": "postcss/postcss",
+      "commit": "07650a73c2344daad9b58a2be0fe6cb9e41bf7e8",
+      "path": "test/processor.test.ts",
+      "applied": true,
+      "exact": false,
+      "independent_pass": true,
+      "untouched": false,
+      "lines_before": 968,
+      "lines_after": 20
+    },
+    {
+      "name": "nosemis/postcss/postcss/07650a73c234/test/processor.test.ts",
+      "repo": "postcss/postcss",
+      "commit": "07650a73c2344daad9b58a2be0fe6cb9e41bf7e8",
+      "path": "test/processor.test.ts",
+      "applied": true,
+      "exact": false,
+      "independent_pass": true,
+      "untouched": false,
+      "lines_before": 941,
+      "lines_after": 14
+    },
+    {
+      "name": "semis/sindresorhus/type-fest/3e079170b4a9/source/partial-on-undefined-deep.d.ts",
+      "repo": "sindresorhus/type-fest",
+      "commit": "3e079170b4a928a045d02d10af7a1c5c8c044f2c",
+      "path": "source/partial-on-undefined-deep.d.ts",
+      "applied": true,
+      "exact": false,
+      "independent_pass": true,
+      "untouched": false,
+      "lines_before": 108,
+      "lines_after": 13
+    },
+    {
+      "name": "nosemis/sindresorhus/type-fest/3e079170b4a9/source/partial-on-undefined-deep.d.ts",
+      "repo": "sindresorhus/type-fest",
+      "commit": "3e079170b4a928a045d02d10af7a1c5c8c044f2c",
+      "path": "source/partial-on-undefined-deep.d.ts",
+      "applied": true,
+      "exact": false,
+      "independent_pass": true,
+      "untouched": false,
+      "lines_before": 91,
+      "lines_after": 7
+    },
+    {
+      "name": "semis/sindresorhus/type-fest/d6500e54a450/lint-processors/jsdoc-codeblocks.js",
+      "repo": "sindresorhus/type-fest",
+      "commit": "d6500e54a4502b19b4e11421359b93b91e14b204",
+      "path": "lint-processors/jsdoc-codeblocks.js",
+      "applied": true,
+      "exact": false,
+      "independent_pass": true,
+      "untouched": false,
+      "lines_before": 282,
+      "lines_after": 29
+    },
+    {
+      "name": "nosemis/sindresorhus/type-fest/d6500e54a450/lint-processors/jsdoc-codeblocks.js",
+      "repo": "sindresorhus/type-fest",
+      "commit": "d6500e54a4502b19b4e11421359b93b91e14b204",
+      "path": "lint-processors/jsdoc-codeblocks.js",
+      "applied": false,
+      "exact": false,
+      "independent_pass": true,
+      "untouched": true,
+      "skip_reason": "no reconstruction passed verification"
+    }
+  ]
+}

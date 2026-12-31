@@ -3,7 +3,7 @@
   "typescript": "5.8.2",
   "acorn": "8.14.0",
   "prettier": "3.8.1",
-  "elapsed_ms": 6762,
+  "elapsed_ms": 7204,
   "summary": {
     "ts": {
       "total": 26,

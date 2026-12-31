@@ -1,45 +1,81 @@
 {
   "version": "0.1.0",
-  "implementation_commit": "b2f7f5c98f23e8125610cb1661c477c3ac803b0c",
-  "test_commit": "e1b53d2e24fee87288e433dcc082c849bf11ce49",
+  "implementation_commit": "e7e03a14ea463f16aff439f6a73d2a13d0461a93",
+  "implementation_tree": "eea6952ccfc324ee099ea4d952948c24aec43e4f",
+  "qualification_source_commit": "62057246a0b9d994f9c88bbb115cfd6b14fa8d56",
+  "qualification_source_tree": "e50e2f3be770ecb3011daaa54cfa1192541f9dda",
   "windows": {
     "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)",
     "git": "git version 2.54.0.windows.1",
     "unit": 6,
-    "integration": 14,
-    "reconstruction": 10,
+    "integration": 17,
+    "reconstruction": 15,
     "generated_cases": 310,
     "fmt": "pass",
     "clippy": "pass",
     "release_build": "pass",
     "local_install": "pass",
-    "extracted_package_dispatch": "pass"
+    "extracted_package_dispatch": "pass",
+    "extracted_package_preview_apply_undo": "pass"
+  },
+  "corpus": {
+    "javascript": {
+      "lines_after": 2595,
+      "applied": 90,
+      "independent_pass": 90,
+      "undo_exact": 90,
+      "exact_layout": 75,
+      "total": 90,
+      "lines_before": 20784
+    },
+    "typescript_tsx": {
+      "lines_after": 78,
+      "applied": 36,
+      "independent_pass": 36,
+      "undo_exact": 36,
+      "exact_layout": 25,
+      "total": 36,
+      "lines_before": 160
+    },
+    "historical": {
+      "exact_layout": 4,
+      "applied_lines_after": 325,
+      "applied_lines_before": 8776,
+      "undo_exact": 18,
+      "applied": 17,
+      "total": 18,
+      "untouched": 1,
+      "independent_pass": 17
+    }
   },
   "linux_musl": {
     "check": "pass",
     "cross_link": "pass",
-    "native_runtime": "not run (WSL access denied)"
+    "test_binaries_cross_link": "pass",
+    "native_runtime": "unavailable; WSL access denied"
   },
-  "macos": "not run",
-  "public_release": "hold",
+  "macos": "not built or tested locally",
+  "workflow": {
+    "yaml_parse": "pass",
+    "native_execution": "not dispatched",
+    "unix_shell_check": "unavailable; local Git Bash sandbox access denied"
+  },
   "artifacts": [
     {
       "path": "target/release/git-unformat.exe",
-      "bytes": 1773568,
-      "sha256": "9ac4fcf3241997ffb021dec8df15f3fb83de89a69fe766ffe6b8bd133dd24d1d"
+      "bytes": 1785344,
+      "sha256": "b4e88b957440d4bdd074f53119b1cc882605863d3d66c0d21779fbf9001b3e9a"
     },
     {
       "path": "target/dist/git-unformat-0.1.0-x86_64-pc-windows-msvc.zip",
-      "bytes": 785378,
-      "sha256": "bce26d29b710fc7a6575d03993ed341e95de7ce2725b82fa2477af507d50c838"
+      "bytes": 790802,
+      "sha256": "f1447628394ec9c7525de1c15fd8a2810ba0c1e5bb30a86fcff31f039f1dc9a5"
     },
     {
       "path": "target/x86_64-unknown-linux-musl/release/git-unformat",
-      "bytes": 2097352,
-      "sha256": "d9f134b2fe1d5f179f710e7f3fb10ea7ef3d7e9d3685864a0c9448f51a20b5ca"
+      "bytes": 2108680,
+      "sha256": "f0a3af1fcf89da4d06c5075a20e9d40bf17f1c1a67cddea2af372fa7ca16615f"
     }
   ],
-  "remote_implementation_commit": "6de5c209aca609cabd2aa6ba708b2e1bdaac5b9d",
-  "remote_test_commit": "dcb01a007d35962e9ef3b39728f8b465018b13bb",
-  "test_tree": "7b17700eda2e0695f2c0b1140b9987857f00b9d9"
+  "publication": "none; native platform qualification pending"
 }

@@ -1,14 +1,19 @@
-name: Cross-platform qualification
+name: Test and package
 
-# Manual to avoid consuming the founder's hosted runner budget on every commit.
+# Manual by design; no runner is consumed by an ordinary push.
 on:
   workflow_dispatch:
+    inputs:
+      draft_release:
+        description: Create a draft release after all native tests and packaging pass
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
-  test:
+  package:
     strategy:
       fail-fast: false
       matrix:
@@ -17,7 +22,82 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: rustup toolchain install 1.98.1 --profile minimal --component rustfmt,clippy
+      - run: rustup override set 1.98.1
       - run: cargo +1.98.1 fmt --check
       - run: cargo +1.98.1 clippy --locked --all-targets -- -D warnings
       - run: cargo +1.98.1 test --locked
       - run: cargo +1.98.1 build --release --locked
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.14.1'
+      - run: npm install --prefix scripts --ignore-scripts --no-package-lock --no-audit --no-fund
+      - name: Independent corpus checks (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          node scripts/corpus.mjs target/release/git-unformat.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/typescript-corpus.mjs target/release/git-unformat.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./scripts/package.ps1
+      - name: Independent corpus checks (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -e
+          node scripts/corpus.mjs target/release/git-unformat
+          node scripts/typescript-corpus.mjs target/release/git-unformat
+          sh scripts/package.sh
+      - name: Static Linux package
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup target add x86_64-unknown-linux-musl
+          export CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER="$(rustc --print sysroot)/lib/rustlib/x86_64-unknown-linux-gnu/bin/rust-lld"
+          export CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS="-C linker-flavor=ld.lld"
+          cargo test --locked --target x86_64-unknown-linux-musl
+          UNFORMAT_TARGET=x86_64-unknown-linux-musl sh scripts/package.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: git-unformat-${{ matrix.os }}
+          path: |
+            target/dist/*.zip
+            target/dist/*.zip.sha256
+            target/dist/*.tar.gz
+            target/dist/*.tar.gz.sha256
+          if-no-files-found: error
+
+  draft:
+    if: inputs.draft_release
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: git-unformat-*
+          path: dist
+          merge-multiple: true
+      - name: Create draft with qualified archives
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          test -n "$version"
+          (cd dist && for checks in *.sha256; do sha256sum --check "$checks"; done)
+          tag="v$version"
+          existing=$(git ls-remote --tags origin "refs/tags/$tag" "refs/tags/$tag^{}")
+          if [ -z "$existing" ]; then
+            git tag "$tag" "$SOURCE_SHA"
+            git push origin "refs/tags/$tag"
+          else
+            git fetch --no-tags origin "refs/tags/$tag:refs/tags/$tag"
+            test "$(git rev-parse "$tag^{commit}")" = "$SOURCE_SHA"
+          fi
+          gh release create "$tag" dist/* --draft --verify-tag --title "Unformat v$version" --notes-file CHANGELOG.md

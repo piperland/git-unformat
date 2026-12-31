@@ -33,6 +33,35 @@ try {
             $actual = & git unformat --version
             if ($LASTEXITCODE -ne 0 -or $actual -ne "git-unformat $version") { throw "Git dispatch failed: $actual" }
             Write-Output "Smoke: $actual"
+            $fixture = Join-Path $smoke 'fixture'
+            New-Item -ItemType Directory -Path $fixture | Out-Null
+            function Invoke-FixtureGit {
+                & git -c core.fsmonitor=false -C $fixture @args
+                if ($LASTEXITCODE -ne 0) { throw "Git fixture failed: $args" }
+            }
+            Invoke-FixtureGit init -q -b main
+            Invoke-FixtureGit config user.name Fixture
+            Invoke-FixtureGit config user.email fixture@example.invalid
+            Invoke-FixtureGit config commit.gpgsign false
+            Invoke-FixtureGit config core.autocrlf false
+            Invoke-FixtureGit config core.fsmonitor false
+            Invoke-FixtureGit config core.hooksPath .git/hooks
+            $file = Join-Path $fixture 'source.js'
+            $encoding = [Text.UTF8Encoding]::new($false)
+            $base = "function f(x) {`n  return x < 3;`n}`n"
+            $mixed = "function f( x ) {`n    return x <= 3`n}`n`n"
+            $expected = "function f(x) {`n  return x <= 3;`n}`n"
+            [IO.File]::WriteAllText($file, $base, $encoding)
+            Invoke-FixtureGit add source.js
+            Invoke-FixtureGit commit -qm fixture
+            [IO.File]::WriteAllText($file, $mixed, $encoding)
+            Invoke-FixtureGit unformat --diff | Out-Null
+            if ([IO.File]::ReadAllText($file) -cne $mixed) { throw 'Preview mutated the worktree' }
+            Invoke-FixtureGit unformat --apply | Out-Null
+            if ([IO.File]::ReadAllText($file) -cne $expected) { throw 'Packaged cleanup mismatch' }
+            Invoke-FixtureGit unformat --undo | Out-Null
+            if ([IO.File]::ReadAllText($file) -cne $mixed) { throw 'Packaged undo mismatch' }
+            Write-Output 'Packaged preview, apply and undo passed.'
         } finally { $env:PATH = $savedPath }
     } finally {
         $resolved=(Resolve-Path -LiteralPath $smoke).Path
