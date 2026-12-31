@@ -1,0 +1,16 @@
+{
+  "name": "git-unformat-qualification",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "acorn": "8.14.0",
+    "prettier": "3.8.1",
+    "typescript": "5.8.2",
+    "postcss": "8.5.3",
+    "axios": "1.12.2",
+    "lodash": "4.17.21",
+    "semver": "7.5.4",
+    "js-yaml": "4.1.1",
+    "express": "4.21.1"
+  }
+}

@@ -1,3 +1,4 @@
 /target/
 /.agent/
+/scripts/node_modules/
 *.profraw

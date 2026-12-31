@@ -1,0 +1,68 @@
+{
+  "sources": [
+    {
+      "repo": "postcss/postcss",
+      "commit": "8d69ac0d6182ed676c897334dc77facbc8f1a840",
+      "path": "lib/container.js",
+      "before_sha": "e2cebac8a2896e2e1304a146693cea239d1ddf8c",
+      "after_sha": "ee0bfaf4e2c9664462c6cf15c111b4b48cdd9e79"
+    },
+    {
+      "repo": "postcss/postcss",
+      "commit": "b6c8ec308e3122ef6c90f905ddd929faf6233e87",
+      "path": "lib/input.js",
+      "before_sha": "96b28d81bea6ada1de5281144928ae2e844ced55",
+      "after_sha": "efb8755171f63e65323b0da3bc2ecbf35a7ef460"
+    },
+    {
+      "repo": "postcss/postcss",
+      "commit": "b6c8ec308e3122ef6c90f905ddd929faf6233e87",
+      "path": "lib/map-generator.js",
+      "before_sha": "0560d36e507bd338bad0808983d00c5061a466b6",
+      "after_sha": "4454df66f1a9757cbf849e03515f584844b12d58"
+    },
+    {
+      "repo": "postcss/postcss",
+      "commit": "6f9dab84c0c72b0298924138545fa597095c243b",
+      "path": "lib/map-generator.js",
+      "before_sha": "0ae959ed1c244caed8ad06ec443864be3c90b753",
+      "after_sha": "0560d36e507bd338bad0808983d00c5061a466b6"
+    },
+    {
+      "repo": "postcss/postcss",
+      "commit": "07650a73c2344daad9b58a2be0fe6cb9e41bf7e8",
+      "path": "lib/lazy-result.js",
+      "before_sha": "aee1cece98596245a97de4d542f80599ef2e3f90",
+      "after_sha": "1a7fe0495d23ce7516c0d47d592f06a00313146c"
+    },
+    {
+      "repo": "postcss/postcss",
+      "commit": "8d69ac0d6182ed676c897334dc77facbc8f1a840",
+      "path": "test/at-rule.test.ts",
+      "before_sha": "64443d39f94f6a7ae593f9d367174b6a2e3e8301",
+      "after_sha": "fed76c95766e5e33dea5caecad15cd5e666eb042"
+    },
+    {
+      "repo": "postcss/postcss",
+      "commit": "07650a73c2344daad9b58a2be0fe6cb9e41bf7e8",
+      "path": "test/processor.test.ts",
+      "before_sha": "a4666acfb67532af7717b4ac45d2c568d68073d5",
+      "after_sha": "99d80d7cc341426f8f9f73e40cfcdc1e0b76c517"
+    },
+    {
+      "repo": "sindresorhus/type-fest",
+      "commit": "3e079170b4a928a045d02d10af7a1c5c8c044f2c",
+      "path": "source/partial-on-undefined-deep.d.ts",
+      "before_sha": "2de9a94809e56fb4a3a61ed0dde154c17fac40b8",
+      "after_sha": "3bb8405d5a64c3820bb8351338190b66b0ac7e0a"
+    },
+    {
+      "repo": "sindresorhus/type-fest",
+      "commit": "d6500e54a4502b19b4e11421359b93b91e14b204",
+      "path": "lint-processors/jsdoc-codeblocks.js",
+      "before_sha": "a27219fb87e1f06c10088d2d4dd25fce7a8a2329",
+      "after_sha": "a7cf10edc39e6f3ec9ccf2cad41111fa5c80107c"
+    }
+  ],
+  "selection": "Existing-file edits from PostCSS and type-fest commits; one added file was excluded because no parent blob exists."
+}
