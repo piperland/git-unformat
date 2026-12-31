@@ -390,12 +390,30 @@ pub fn clean(path: &Path, base: &str, working: &str) -> Outcome {
             literals: false,
         },
     ] {
+        let keys = |ts: &[Token<'_>]| {
+            projected(ts, policy)
+                .into_iter()
+                .map(|(_, raw)| {
+                    let (q, s) = key(raw, policy);
+                    (q, s.into_owned())
+                })
+                .collect::<Vec<_>>()
+        };
+        let expected_keys = keys(&b);
+        let expected_context = comment_context(working, &b, policy, &original_comments);
+        // Different alignment strategies frequently produce the same candidate.
+        // Verify each distinct candidate once per policy, without treating a
+        // hash collision as equality.
+        let mut seen: HashSet<String> = HashSet::new();
         for mode in 0..4 {
             let Some(candidate) = reconstruct(base, working, &a, &b, policy, mode) else {
                 continue;
             };
             if candidate == working {
                 verified_any = true;
+                continue;
+            }
+            if !seen.insert(candidate.clone()) {
                 continue;
             }
             let arena = Allocator::default();
@@ -414,22 +432,16 @@ pub fn clean(path: &Path, base: &str, working: &str) -> Outcome {
             };
             // Keep literal values, raw comments, identifier escapes and
             // template/regex spelling. Only eligible formatting is normalized.
-            let keys = |ts: &[Token<'_>]| {
-                projected(ts, policy)
-                    .into_iter()
-                    .map(|(_, raw)| {
-                        let (q, s) = key(raw, policy);
-                        (q, s.into_owned())
-                    })
-                    .collect::<Vec<_>>()
-            };
-            if keys(&c) != keys(&b)
-                || comment_context(&candidate, &c, policy, &original_comments)
-                    != comment_context(working, &b, policy, &original_comments)
+            if keys(&c) != expected_keys
+                || comment_context(&candidate, &c, policy, &original_comments) != expected_context
             {
                 continue;
             }
             verified_any = true;
+            if candidate == base {
+                // A verified identical baseline is the unique zero-cost result.
+                return Outcome::Cleaned(candidate);
+            }
             let cost = cost(base, &candidate);
             if cost < initial_cost && best.as_ref().is_none_or(|(previous, _)| cost < *previous) {
                 best = Some((cost, candidate));

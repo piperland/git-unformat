@@ -118,6 +118,34 @@ fn undo_refuses_newer_edits_before_writing_any_file() {
     assert_eq!(f.read("a.js"), CLEAN);
     assert_eq!(f.read("b.js"), "const newEdit=1;\n");
 }
+
+#[test]
+fn undo_preflights_read_only_files() {
+    let f = Fixture::new();
+    for name in ["a.js", "b.js"] {
+        f.write(name, BASE);
+    }
+    f.commit();
+    for name in ["a.js", "b.js"] {
+        f.write(name, MIXED);
+    }
+    let repo = f.repo();
+    let plan = repo.plan(&[]).unwrap();
+    assert_eq!(repo.apply(&plan).unwrap(), 2);
+    // Use the final file in the transaction, so a failure would otherwise
+    // restore an earlier file before encountering the read-only one.
+    let path = f.root.join(&plan.changes[1].path);
+    let permissions = fs::metadata(&path).unwrap().permissions();
+    let mut read_only = permissions.clone();
+    read_only.set_readonly(true);
+    fs::set_permissions(&path, read_only).unwrap();
+    let result = repo.undo();
+    fs::set_permissions(&path, permissions).unwrap();
+    assert!(result.is_err());
+    assert_eq!(f.read("a.js"), CLEAN);
+    assert_eq!(f.read("b.js"), CLEAN);
+    assert_eq!(repo.undo().unwrap(), 2);
+}
 #[test]
 fn stale_plan_fenced() {
     let f = Fixture::new();
@@ -322,4 +350,102 @@ fn deleted_file_is_never_recreated() {
     assert_eq!(r.apply(&plan).unwrap(), 1);
     assert!(!f.root.join("a.js").exists());
     assert_eq!(f.read("b.js"), CLEAN);
+}
+
+#[test]
+fn unreadable_recovery_record_never_changes_files() {
+    let f = Fixture::new();
+    f.write("a.js", BASE);
+    f.commit();
+    f.write("a.js", MIXED);
+    let r = f.repo();
+    let plan = r.plan(&[]).unwrap();
+    r.apply(&plan).unwrap();
+    f.write(".git/git-unformat/last.json", "{not a journal");
+    assert!(r.undo().is_err());
+    assert_eq!(f.read("a.js"), CLEAN);
+    f.write("a.js", MIXED);
+    let plan = r.plan(&[]).unwrap();
+    assert!(r.apply(&plan).is_err());
+    assert_eq!(f.read("a.js"), MIXED);
+}
+
+#[test]
+fn unmerged_entries_remain_untouched() {
+    let f = Fixture::new();
+    f.write("a.js", BASE);
+    f.write("b.js", BASE);
+    f.commit();
+    git(&f.root, &["switch", "-c", "other"]);
+    f.write("a.js", &BASE.replace("3", "4"));
+    f.commit();
+    git(&f.root, &["switch", "main"]);
+    f.write("a.js", &BASE.replace("3", "5"));
+    f.commit();
+    let merge = Command::new("git")
+        .current_dir(&f.root)
+        .args(["merge", "other"])
+        .output()
+        .unwrap();
+    assert!(!merge.status.success());
+    let conflict = f.read("a.js");
+    assert!(conflict.contains("<<<<<<<"));
+    let index = fs::read(f.root.join(".git/index")).unwrap();
+    f.write("b.js", MIXED);
+    let r = f.repo();
+    let plan = r.plan(&[]).unwrap();
+    assert_eq!(plan.changes.len(), 1);
+    assert_eq!(plan.changes[0].path, "b.js");
+    r.apply(&plan).unwrap();
+    assert_eq!(f.read("a.js"), conflict);
+    assert_eq!(f.read("b.js"), CLEAN);
+    assert_eq!(fs::read(f.root.join(".git/index")).unwrap(), index);
+}
+
+#[cfg(unix)]
+#[test]
+fn symlinked_worktree_path_and_journal_are_refused() {
+    use std::os::unix::fs::symlink;
+    let f = Fixture::new();
+    let outside = tempfile::tempdir().unwrap();
+    let external = outside.path().join("external.js");
+    fs::write(&external, MIXED).unwrap();
+    f.write("a.js", BASE);
+    f.write("b.js", BASE);
+    f.commit();
+    fs::remove_file(f.root.join("a.js")).unwrap();
+    symlink(&external, f.root.join("a.js")).unwrap();
+    f.write("b.js", MIXED);
+    let r = f.repo();
+    let plan = r.plan(&[]).unwrap();
+    assert_eq!(plan.changes.len(), 1);
+    assert_eq!(plan.changes[0].path, "b.js");
+    symlink(outside.path(), f.root.join(".git/git-unformat")).unwrap();
+    assert!(r.apply(&plan).is_err());
+    assert_eq!(fs::read_to_string(external).unwrap(), MIXED);
+    assert_eq!(f.read("b.js"), MIXED);
+}
+
+#[cfg(unix)]
+#[test]
+fn executable_permissions_survive_apply_and_undo() {
+    use std::os::unix::fs::PermissionsExt;
+    let f = Fixture::new();
+    f.write("a.js", BASE);
+    let path = f.root.join("a.js");
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+    f.commit();
+    f.write("a.js", MIXED);
+    let r = f.repo();
+    let plan = r.plan(&[]).unwrap();
+    assert_eq!(r.apply(&plan).unwrap(), 1);
+    assert_eq!(
+        fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+        0o755
+    );
+    assert_eq!(r.undo().unwrap(), 1);
+    assert_eq!(
+        fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+        0o755
+    );
 }

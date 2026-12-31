@@ -156,7 +156,12 @@ impl Repo {
         git_at(&self.root, args)
     }
     fn index(&self) -> Result<HashMap<String, (String, String)>> {
-        let out = self.git(&["ls-files", "--stage", "-z"])?;
+        self.index_paths(&[])
+    }
+    fn index_paths(&self, paths: &[&str]) -> Result<HashMap<String, (String, String)>> {
+        let mut args = vec!["ls-files", "--stage", "-z", "--"];
+        args.extend_from_slice(paths);
+        let out = self.git(&args)?;
         let mut map = HashMap::new();
         for entry in out.split(|b| *b == 0).filter(|s| !s.is_empty()) {
             let Ok(entry) = std::str::from_utf8(entry) else {
@@ -463,7 +468,7 @@ impl Repo {
         for c in &plan.changes {
             // Fence against observed external index edits immediately before writing.
             ensure!(
-                self.index()?
+                self.index_paths(&[&c.path])?
                     .get(&c.path)
                     .is_some_and(|(_, oid)| oid == &c.index_oid),
                 "index entry changed for {}; run --undo to recover",
@@ -494,6 +499,15 @@ impl Repo {
                 "{} has newer edits; leaving every file untouched",
                 c.path
             );
+            if now == c.after && now != c.before {
+                ensure!(
+                    !fs::metadata(self.checked_path(&c.path)?)?
+                        .permissions()
+                        .readonly(),
+                    "{} is read-only; leaving every file untouched",
+                    c.path
+                );
+            }
         }
         let mut restored = 0;
         for c in &history.changes {
