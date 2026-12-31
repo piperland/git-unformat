@@ -1,21 +1,21 @@
 # Verification
 
-Results below are from the 0.1.0 implementation, tested on Windows with Rust 1.98.1 and Git 2.54.0. Measurements are reproducible from the scripts; none imply universal reconstruction or runtime equivalence.
+Results include local Windows qualification and the native GitHub Actions qualification for v0.1.0. Measurements are reproducible from the scripts; none imply universal reconstruction or runtime equivalence.
 
 ## Native tests
 
-| Test | Windows result |
-|---|---:|
-| Engine unit tests | 6/6 |
-| Git integration tests | 17/17 |
-| Reconstruction tests | 15/15, including 310 generated cases |
-| Rust formatting and clippy (warnings denied) | Pass |
-| Locked release build and local Cargo installation | Pass |
-| Extracted archive: Git dispatch, preview, apply, undo | Pass |
+| Test | Windows x64 | Linux x64 (GNU and musl) | macOS ARM64 |
+|---|---:|---:|---:|
+| Engine and repository unit tests | 6/6 | 7/7 | 7/7 |
+| Git integration tests | 17/17 | 19/19 | 19/19 |
+| Reconstruction tests | 15/15 | 15/15 | 15/15 |
+| Extracted archive: Git dispatch, preview, apply, undo | Pass | Pass | Pass |
 
-The integration tests exercise staged-content preservation, linked worktrees, literal paths, mixed line endings, conflicts, read-only undo preflight, corrupted recovery records, deletion refusal, stale observations and partial-transaction recovery. Two additional Unix-only tests cover symlink and executable-permission behavior; they compile for Linux but are not included in the Windows pass count.
+The hosted workflow passed formatting, clippy with warnings denied, and locked release builds on all three hosts. The Linux musl binary and tests also ran successfully. The local Windows Cargo installation passed separately. Reconstruction tests include 310 generated cases.
 
-## Corpus results
+The integration tests exercise staged-content preservation, linked worktrees, literal paths, mixed line endings, conflicts, read-only undo preflight, corrupted recovery records, deletion refusal, stale observations and partial-transaction recovery. Unix-only tests cover symlink and executable-permission behavior, and explicit transaction unlock with a retained duplicate file descriptor.
+
+## Corpus results (local)
 
 | Corpus | Inputs | Cleaned | Independent checks on cleaned files | Exact intended layout | Byte-exact restoration of all inputs |
 |---|---:|---:|---:|---:|---:|
@@ -23,6 +23,8 @@ The integration tests exercise staged-content preservation, linked worktrees, li
 | TypeScript and TSX controlled edits | 36 | 36 | 36/36 | 25 | 36/36 |
 | Historical commits with added formatting | 18 | 17 | 17/17 | 4 | 18/18 |
 | Total | 144 | 143 | 143/143 | 104 | 144/144 |
+
+The hosted workflow independently repeated the 90 JavaScript and 36 TypeScript/TSX controlled cases on Windows, Linux GNU, and macOS ARM64. All 126 cases passed the independent checks and each corpus reported byte-exact restoration on each host. The historical corpus was exercised locally.
 
 The historical case that was not cleaned remained unchanged. No accepted change failed the independent check. Exact intended layout refers to byte equality with the deliberately modified pre-formatter version. A partial cleanup can leave formatting differences while preserving checked structural content.
 
@@ -81,12 +83,15 @@ node scripts/historical-corpus.mjs target/release/git-unformat --repos CHECKOUT_
 
 The script verifies each original Git blob hash before formatting. Third-party source files are not vendored in this repository.
 
-## Platform status
+## Release qualification
 
-| Platform | Build | Native execution |
+The [successful hosted workflow](https://github.com/piperland/git-unformat/actions/runs/52982193608) qualified source commit [f95f17f](https://github.com/piperland/git-unformat/commit/f95f17f6b8f06391e0317c9e59cab3d332b44f2e), including the Unix transaction-lock regression. Four archives were built, extracted, and exercised natively. The draft-release job verified all of their checksums before creating the v0.1.0 draft.
+
+| Archive target | Native tests | SHA-256 |
 |---|---|---|
-| Windows x86-64 | Pass | Pass, including packaged preview/apply/undo |
-| Linux x86-64 musl | Check and release cross-link pass | Not executed; test binaries cross-linked |
-| macOS | Not built locally | Not executed |
+| x86_64-pc-windows-msvc | Pass | `82025e27918f28aafaa46df86f97d11ab597ac9afc9511788a16c430968de4ca` |
+| x86_64-unknown-linux-gnu | Pass | `a9a935e7c3d3b70ffceab1a1547c7439e574abf8bd2e4f8331c38ac833f0e98c` |
+| x86_64-unknown-linux-musl | Pass | `01f2159ef12b61d7b91713d3dbd2d62799f425e5c8368c096d17f8710c27d226` |
+| aarch64-apple-darwin | Pass | `fd95191fa600ba2599b439b840cb73ad724ff02a46a9b74d34dacd79497199a0` |
 
-WSL was inaccessible on the Windows host. The manual cross-platform workflow has not been dispatched. Native Linux and macOS status therefore remains unverified, and no public GitHub release or registry publication has been made. See [distribution](distribution.md) for the native release workflow. [Artifact and build evidence](evidence/build.json).
+The macOS archive targets Apple Silicon, not Intel. Other architectures are not qualified by this workflow. Release publication is separate from draft creation. See [distribution](distribution.md) and [local build and artifact evidence](evidence/build.json).

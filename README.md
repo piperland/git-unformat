@@ -8,13 +8,15 @@ An actual PostCSS bug fix ([source commit](https://github.com/postcss/postcss/co
 
 ## Install
 
-Requires Git and Rust 1.98 or later to build from source.
+Download the matching archive from [GitHub Releases](https://github.com/piperland/git-unformat/releases) when published: Windows x64, Linux x64 (GNU or musl), or macOS Apple Silicon. Extract it and put the executable on PATH. All four packages passed native tests and packaged preview/apply/undo.
+
+Building from source requires Git and Rust 1.98 or later.
 
 ```sh
 cargo install --git https://github.com/piperland/git-unformat --locked
 ```
 
-From a local checkout, use `cargo install --path . --locked` instead. Ensure Cargo's bin directory is on PATH. Git discovers the executable as a subcommand. When native releases are available, you can extract the archive and put the executable on PATH without installing Rust.
+From a local checkout, use `cargo install --path . --locked` instead. Ensure Cargo's bin directory is on PATH. Git discovers the executable as a subcommand.
 
 ## Use
 
